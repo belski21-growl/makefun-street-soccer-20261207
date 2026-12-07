@@ -472,6 +472,7 @@ function onReady() {
       match.clock = 0; match.state = 'fulltime';
       ui.setScoreboard(homeClub, awayClub, 2, 1, '00:00');
       match.scoreHome = 2; match.scoreAway = 1;
+      match.shotsHome = 4; match.shotsAway = 3; match.passesHome = 14; match.passesAway = 11;
       ui.showResults(match);
     }
     window.__shotReady = true;
