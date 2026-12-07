@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Rooftop Legends — Street Soccer 5 vs 5</title>
+<link rel="stylesheet" href="./styles/main.css">
+<script type="importmap">
+{"imports": {"three": "./vendor/three.module.min.js"}}
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="scene"></canvas>
+
+  <!-- In-match HUD -->
+  <div id="hud" class="hidden">
+    <div id="scoreboard">
+      <span id="sb-home-name" class="sb-team sb-home">RIO VOLTAGE</span>
+      <span id="sb-home-score" class="sb-score">0</span>
+      <span id="sb-clock" class="sb-clock">03:00</span>
+      <span id="sb-away-score" class="sb-score">0</span>
+      <span id="sb-away-name" class="sb-team sb-away">PARIS NOVA</span>
+    </div>
+    <div id="banner" class="hidden"></div>
+    <div id="player-panel">
+      <div id="pp-number">9</div>
+      <div class="pp-info">
+        <div id="pp-name">STRIKER</div>
+        <div id="pp-role">Striker · Rio Voltage</div>
+        <div class="pp-bar"><div id="pp-stamina"></div></div>
+        <div id="pp-ability" class="pp-ability">SPACE — Power Shot · ready</div>
+      </div>
+    </div>
+    <div id="ability-panel">
+      <div class="ab" id="ab-pass"><span class="ab-key">J</span><span class="ab-label">Pass</span></div>
+      <div class="ab" id="ab-shoot"><span class="ab-key">K</span><span class="ab-label">Shoot</span></div>
+      <div class="ab" id="ab-tackle"><span class="ab-key">L</span><span class="ab-label">Tackle</span></div>
+      <div class="ab" id="ab-special"><span class="ab-key">SPC</span><span class="ab-label">Ability</span></div>
+    </div>
+    <canvas id="minimap" width="190" height="105"></canvas>
+    <div id="hint">WASD move · SHIFT sprint · J pass · K shoot · L tackle · Q switch · SPACE ability · ESC pause</div>
+  </div>
+
+  <!-- Main menu -->
+  <div id="menu" class="screen">
+    <div class="menu-inner">
+      <div class="kicker">ROOFTOP LEAGUE · SEASON 01</div>
+      <h1>NEON ROOFTOP<br><span>LEGENDS</span></h1>
+      <p class="tagline">STREET SOCCER 5 VS 5 — OWN THE ROOFTOP. RULE THE GAME.</p>
+      <div class="menu-buttons">
+        <button id="btn-play" class="btn primary">PLAY MATCH</button>
+        <button id="btn-howto" class="btn">HOW TO PLAY</button>
+        <button id="btn-settings" class="btn">SETTINGS</button>
+        <button id="btn-credits" class="btn">CREDITS</button>
+      </div>
+      <p class="menu-foot">3-minute matches · 8 fictional clubs · keyboard + mouse · works offline</p>
+    </div>
+  </div>
+
+  <!-- Club selection -->
+  <div id="select" class="screen hidden">
+    <h2>CHOOSE YOUR CLUB</h2>
+    <p class="sub">Pick your club, then pick your opponent. Club traits are small — at most 8% — so skill decides the match.</p>
+    <div id="club-grid"></div>
+    <div id="select-detail">
+      <div id="sel-home" class="sel-slot"><span class="sel-label">YOUR CLUB</span><span id="sel-home-name" class="sel-name">—</span></div>
+      <div id="sel-vs">VS</div>
+      <div id="sel-away" class="sel-slot"><span class="sel-label">OPPONENT</span><span id="sel-away-name" class="sel-name">—</span></div>
+    </div>
+    <div class="select-actions">
+      <button id="btn-start-match" class="btn primary" disabled>START MATCH</button>
+      <button id="btn-back-menu" class="btn">BACK</button>
+    </div>
+  </div>
+
+  <!-- How to play -->
+  <div id="howto" class="screen hidden">
+    <h2>HOW TO PLAY</h2>
+    <div class="panel">
+      <p><b>WASD</b> — move &nbsp;·&nbsp; <b>SHIFT</b> — sprint (uses stamina) &nbsp;·&nbsp; <b>J / left-click</b> — pass &nbsp;·&nbsp; <b>K / right-click</b> — shoot</p>
+      <p><b>L</b> — tackle &nbsp;·&nbsp; <b>Q</b> — switch player &nbsp;·&nbsp; <b>SPACE</b> — special ability &nbsp;·&nbsp; <b>ESC</b> — pause</p>
+      <p>Score more goals than the opponent before the 3-minute clock hits 00:00. Equal score means a draw. Your four teammates and all five opponents are AI-controlled; goalkeepers dive for shots.</p>
+      <p>Roles: Goalkeeper (Reflex Save), Anchor (Shield &amp; Intercept), Playmaker (Precision Pass), Winger (Burst Sprint), Striker (Power Shot).</p>
+    </div>
+    <button id="btn-howto-back" class="btn primary">BACK</button>
+  </div>
+
+  <!-- Settings -->
+  <div id="settings" class="screen hidden">
+    <h2>SETTINGS</h2>
+    <div class="panel settings-panel">
+      <label>Master volume <input id="set-master" type="range" min="0" max="100" value="70"></label>
+      <label>Sound effects <input id="set-sfx" type="range" min="0" max="100" value="80"></label>
+      <label>Crowd ambience <input id="set-crowd" type="range" min="0" max="100" value="50"></label>
+      <label>Graphics quality
+        <select id="set-quality"><option value="high">High</option><option value="low">Low</option></select>
+      </label>
+      <label><input id="set-autodemo" type="checkbox"> Demo mode (AI plays both teams)</label>
+    </div>
+    <button id="btn-settings-back" class="btn primary">BACK</button>
+  </div>
+
+  <!-- Credits -->
+  <div id="credits" class="screen hidden">
+    <h2>CREDITS</h2>
+    <div class="panel">
+      <p><b>Neon Rooftop Legends: Street Soccer 5 vs 5</b> — an original game built for the Make.fun best-soccer-game competition.</p>
+      <p>All clubs, crests, names, art, sounds and code are original. Three.js r170 is vendored locally under game/vendor/ (MIT). No real clubs, players or licensed branding are used.</p>
+    </div>
+    <button id="btn-credits-back" class="btn primary">BACK</button>
+  </div>
+
+  <!-- Pause -->
+  <div id="pause" class="screen hidden">
+    <h2>PAUSED</h2>
+    <div class="menu-buttons">
+      <button id="btn-resume" class="btn primary">RESUME</button>
+      <button id="btn-quit-menu" class="btn">QUIT TO MENU</button>
+    </div>
+  </div>
+
+  <!-- Full-time results -->
+  <div id="results" class="screen hidden">
+    <h2 id="res-title">FULL TIME</h2>
+    <div id="res-score">0 — 0</div>
+    <div id="res-line">Rio Voltage 0 — 0 Paris Nova</div>
+    <div id="res-stats"></div>
+    <div class="menu-buttons">
+      <button id="btn-rematch" class="btn primary">REMATCH</button>
+      <button id="btn-results-menu" class="btn">CHANGE CLUBS</button>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden"></div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
