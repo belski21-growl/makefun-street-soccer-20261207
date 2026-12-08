@@ -16,26 +16,32 @@ export class Match {
     this.celebrationT = 0; this.kickoffT = 0; this.bannerT = 0;
     this.lastScorer = null;
     this.pausedFrom = null;
+    // R5 item 8: per-team formation/strategy keys, set by startMatch.
+    this.formations = { home: 'balanced', away: 'balanced' };
   }
-  startMatch(homeClub, awayClub) {
+  startMatch(homeClub, awayClub, formations = null) {
     this.homeClub = homeClub; this.awayClub = awayClub;
+    if (formations) this.formations = { home: formations.home?.formation || 'balanced', away: formations.away?.formation || 'balanced' };
     this.clock = MATCH_SECONDS; this.scoreHome = 0; this.scoreAway = 0;
     this.shotsHome = 0; this.shotsAway = 0; this.passesHome = 0; this.passesAway = 0;
     this.lastScorer = null;
     this.state = 'kickoff'; this.kickoffT = 1.6; this.bannerT = 1.6;
     this.onEvent('kickoff', {});
-    this.onEvent('banner', { text: 'KICK OFF', cls: '' });
+    this.onEvent('banner', { text: 'READY', cls: '' }); // G10: READY during kick-off, KICK OFF when play starts
   }
-  resetPositions(players, ball, kickoffTeam = 'home') {
+  resetPositions(players, ball, kickoffTeam = 'home', resetCondition = false) {
     ball.reset();
     for (const p of players) {
       const dir = p.team === 'home' ? 1 : -1;
-      const a = formationAnchor(p.role, dir, 0, 0);
+      const a = formationAnchor(p.role, dir, 0, 0, this.formations[p.team]);
       // kick-off team striker starts at the centre spot
       if (p.role === 'STRIKER' && p.team === kickoffTeam) { p.pos.set(-dir * 1.2, 0, 0); }
       else if (p.role === 'STRIKER') { p.pos.set(dir * 3.5, 0, 0); }
       else p.pos.set(a.x, 0, a.z);
       p.vel.set(0, 0, 0); p.stamina = 100; p.recoverT = 0; p.abilityT = 0; p.abilityCd = 0;
+      // R5 item 8: condition is match-long fatigue — only a fresh kick-off
+      // (startMatch) resets it, never a goal/kick-in restart.
+      if (resetCondition) { p.condition = 100; p.condFactor = 1; }
       p.state = 'Recover';
     }
     // ball to the kick-off striker's feet
@@ -80,7 +86,7 @@ export class Match {
     // place players in formation, give ball to nearest player of `team`
     for (const p of players) {
       const d = p.team === 'home' ? 1 : -1;
-      const a = formationAnchor(p.role, d, bx, bz);
+      const a = formationAnchor(p.role, d, bx, bz, this.formations[p.team]);
       p.pos.set(a.x, 0, a.z); p.vel.set(0, 0, 0);
     }
     ball.reset();
@@ -97,7 +103,11 @@ export class Match {
   update(dt, players, ball) {
     if (this.state === 'kickoff') {
       this.kickoffT -= dt;
-      if (this.kickoffT <= 0) { this.state = 'playing'; this.onEvent('banner', { text: '', cls: '' }); }
+      if (this.kickoffT <= 0) {
+        this.state = 'playing';
+        this.bannerT = 1.2;
+        this.onEvent('banner', { text: 'KICK OFF', cls: '' }); // G10: play starts
+      }
       return;
     }
     if (this.state === 'goal') {
@@ -105,7 +115,7 @@ export class Match {
       if (this.celebrationT <= 0) {
         this.resetPositions(players, ball, this.lastScorer === 'home' ? 'away' : 'home');
         this.state = 'kickoff'; this.kickoffT = 1.2;
-        this.onEvent('banner', { text: 'KICK OFF', cls: '' });
+        this.onEvent('banner', { text: 'READY', cls: '' });
       }
       return;
     }

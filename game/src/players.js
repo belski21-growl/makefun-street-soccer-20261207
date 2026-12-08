@@ -39,9 +39,15 @@ export function buildPlayerMesh(club, role, name, seed) {
   const handGeo = new THREE.SphereGeometry(0.07, 8, 8);
   const handL = new THREE.Mesh(handGeo, skinMat); handL.position.set(-0.34, 0.7, 0); g.add(handL);
   const handR = new THREE.Mesh(handGeo, skinMat); handR.position.set(0.34, 0.7, 0); g.add(handR);
-  // head + hair + face hint
+  // head + hair + face hint (G6: two simple dark eyes on the front of the head)
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 12), skinMat);
   head.position.y = 1.52; head.castShadow = true; g.add(head);
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x14100c, roughness: 0.4 });
+  const eyeGeo = new THREE.SphereGeometry(0.028, 8, 6);
+  for (const ex of [-0.07, 0.07]) {
+    const eye = new THREE.Mesh(eyeGeo, eyeMat);
+    eye.position.set(ex, 1.55, 0.19); g.add(eye);
+  }
   const hair = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
   hair.position.y = 1.56; g.add(hair);
   if (seed % 2 === 0) { // headband for some players

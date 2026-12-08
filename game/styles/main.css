@@ -1,32 +1,68 @@
 /* Neon Rooftop Legends — HUD + screens. Dark navy panels, cyan/orange accents. */
+/* Fonts vendored locally (game/fonts/), zero network at runtime. R4: font +
+   colour are VARIED per element — Bungee (display), Russo One (sporty),
+   Exo 2 (body) in different colours, never one flat look. orbitron.woff2
+   deleted (dead file, referenced by no CSS). */
+@font-face { font-family: 'Bungee'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/bungee-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Russo One'; font-style: normal; font-weight: 400; font-display: swap; src: url('../fonts/russo-one-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Exo 2'; font-style: normal; font-weight: 400 800; font-display: swap; src: url('../fonts/exo2.woff2') format('woff2'); }
+/* R5: Inter Bold — billboard ONLY (make.fun tagline on the canvas texture).
+   Game HUD/fonts stay Bungee/Russo One/Exo 2. Vendored locally, zero network. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url('../fonts/inter-bold.woff2') format('woff2'); }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: 100%; height: 100%; overflow: hidden; background: #050816; }
-body { font-family: "Segoe UI", system-ui, sans-serif; color: #eaf2ff; }
+body { font-family: "Exo 2", "Segoe UI", system-ui, sans-serif; color: #eaf2ff; }
+h1, h2, #banner, #res-score, #res-title { font-family: "Bungee", "Exo 2", "Segoe UI", sans-serif; }
+.sb-team, .btn, #res-winner { font-family: "Russo One", "Exo 2", "Segoe UI", sans-serif; }
+.sb-score, #sel-vs, #pp-number { font-family: "Bungee", "Exo 2", "Segoe UI", sans-serif; }
+#pp-name, #toast, .club-name, .sel-name { font-family: "Russo One", "Exo 2", "Segoe UI", sans-serif; }
 #app { position: relative; width: 100%; height: 100%; }
 #scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .hidden { display: none !important; }
 
 /* ---------- HUD ---------- */
 #hud { position: absolute; inset: 0; pointer-events: none; }
+/* R4: scoreboard is score-only now. The clock lives in #sb-clock-panel, a
+   separate small panel BELOW it (own background, own orange border) — the
+   two are never in one panel. Crests stay next to each club name. */
 #scoreboard {
-  position: absolute; top: 22px; left: 50%; transform: translateX(-50%);
-  display: flex; align-items: center; gap: 0; width: 580px; max-width: 92vw; height: 82px;
+  position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; width: 600px; max-width: 92vw;
   background: rgba(8, 14, 34, .88); border: 1px solid rgba(0, 229, 255, .45);
   border-radius: 12px; box-shadow: 0 0 24px rgba(0, 229, 255, .18); overflow: hidden;
 }
-.sb-team { flex: 1; text-align: center; font-size: 17px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-row { display: flex; align-items: center; height: 64px; }
+.sb-team { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center; font-size: 17px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sb-home { color: #4de8ff; border-left: 5px solid #00e5ff; }
 .sb-away { color: #ffb347; border-right: 5px solid #ff8c1a; }
-.sb-score { font-size: 36px; font-weight: 900; min-width: 52px; text-align: center; }
-.sb-clock { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 96px; text-align: center; color: #fff; background: rgba(255,255,255,.06); align-self: stretch; display: flex; align-items: center; justify-content: center; }
+.sb-crest { width: 30px; height: 35px; flex: none; }
+.sb-score { font-size: 36px; font-weight: 900; min-width: 48px; text-align: center; color: #ffe45e; text-shadow: 0 0 12px rgba(255, 228, 94, .45); }
+.sb-sep { font-size: 28px; font-weight: 900; color: rgba(255,255,255,.55); padding: 0 2px; }
+/* R4 clock panel: separate element, orange border (vs cyan scoreboard),
+   green Exo 2 digits — visually a different object, not a strip of the score. */
+#sb-clock-panel {
+  position: absolute; top: 94px; left: 50%; transform: translateX(-50%);
+  width: 168px; padding: 5px 0 6px; text-align: center;
+  background: rgba(8, 14, 34, .92); border: 1px solid rgba(255, 140, 26, .6);
+  border-radius: 10px; box-shadow: 0 0 16px rgba(255, 140, 26, .22);
+}
+#sb-clock { font-family: "Exo 2", "Segoe UI", sans-serif; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: .14em; color: #7cfc00; }
+/* R4 camera button: HUD is pointer-events none, so the button re-enables it. */
+#cam-btn {
+  position: absolute; top: 20px; left: 18px; pointer-events: auto; cursor: pointer;
+  font-family: "Russo One", "Exo 2", sans-serif; font-size: 13px; letter-spacing: .04em;
+  color: #4de8ff; background: rgba(8, 14, 34, .88); border: 1px solid rgba(0, 229, 255, .45);
+  border-radius: 9px; padding: 8px 12px;
+}
+#cam-btn:hover { background: rgba(0, 229, 255, .16); }
 #banner {
-  position: absolute; top: 128px; left: 50%; transform: translateX(-50%);
+  position: absolute; top: 150px; left: 50%; transform: translateX(-50%);
   font-size: 54px; font-weight: 900; letter-spacing: .12em; color: #fff;
   text-shadow: 0 0 18px #00e5ff, 0 4px 0 rgba(0,0,0,.4); text-align: center;
 }
 #banner.goal { color: #ffe45e; text-shadow: 0 0 26px #ff8c1a, 0 4px 0 rgba(0,0,0,.4); }
 #player-panel {
-  position: absolute; left: 18px; bottom: 18px; width: 340px; height: 100px;
+  position: absolute; left: 18px; bottom: 18px; width: 340px; height: 112px;
   display: flex; gap: 12px; align-items: center; padding: 12px;
   background: rgba(8, 14, 34, .85); border: 1px solid rgba(0, 229, 255, .4); border-radius: 12px;
 }
@@ -36,6 +72,10 @@ body { font-family: "Segoe UI", system-ui, sans-serif; color: #eaf2ff; }
 #pp-role { font-size: 13px; color: #9db4d8; margin: 2px 0 8px; }
 .pp-bar { height: 9px; background: rgba(255,255,255,.12); border-radius: 5px; overflow: hidden; }
 #pp-stamina { height: 100%; width: 100%; background: linear-gradient(90deg, #00e5ff, #7CFC00); }
+/* R5 item 8: condition bar (thin, under stamina) + label. */
+.pp-cond-bar { height: 6px; margin-top: 5px; }
+#pp-condition { height: 100%; width: 100%; background: linear-gradient(90deg, #ffd600, #7cfc00); }
+.pp-cond { font-size: 11px; color: #9db4d8; margin-top: 3px; }
 .pp-ability { font-size: 12px; color: #ffd27c; margin-top: 6px; }
 #ability-panel {
   position: absolute; right: 18px; bottom: 18px; width: 360px; height: 90px;
@@ -47,8 +87,16 @@ body { font-family: "Segoe UI", system-ui, sans-serif; color: #eaf2ff; }
 .ab-label { font-size: 11px; color: #c8d6ee; margin-top: 2px; }
 .ab.cool { opacity: .45; }
 .ab.ready { border-color: #00e5ff; box-shadow: 0 0 10px rgba(0,229,255,.35); }
-#minimap { position: absolute; left: 50%; transform: translateX(-50%); bottom: 18px; border: 1px solid rgba(0,229,255,.45); border-radius: 8px; background: rgba(8,14,34,.85); }
-#hint { position: absolute; bottom: 132px; left: 50%; transform: translateX(-50%); font-size: 12px; color: #8fa6c8; background: rgba(8,14,34,.7); padding: 5px 12px; border-radius: 20px; white-space: nowrap; }
+/* R5 item 9 (KOREKSI user 15:37 WIB, menggantikan "WASD di bawah mini-map"):
+   mini-map pindah ke KANAN ATAS (pojok kosong, di luar scoreboard yang
+   berakhir x=940 di 1280 lebar) — top 20, right 18. Perhalus 15:38 WIB:
+   mini-map dibesarkan sedikit, 190x105 -> 220x122 (+16%): kiri barunya
+   x=1042, masih 102 px dari scoreboard (x=940) — tidak nabrak panel lain.
+   Panel WASD (#hint) tetap di strip bawah (bottom 12), diperkecil ke
+   11 px, muat di antara panel info pemain (berakhir x=358) dan tombol
+   aksi (mulai x=902). */
+#minimap { position: absolute; top: 20px; right: 18px; border: 1px solid rgba(0,229,255,.45); border-radius: 8px; background: rgba(8,14,34,.85); }
+#hint { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); font-size: 11px; color: #8fa6c8; background: rgba(8,14,34,.7); padding: 4px 10px; border-radius: 20px; white-space: nowrap; max-width: 540px; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- Screens ---------- */
 .screen {
@@ -56,14 +104,14 @@ body { font-family: "Segoe UI", system-ui, sans-serif; color: #eaf2ff; }
   background: linear-gradient(180deg, rgba(5,8,22,.55), rgba(5,8,22,.86)); text-align: center; padding: 16px;
   overflow-y: auto;
 }
-#select { justify-content: flex-start; padding-top: 14px; }
-#select h2 { font-size: 28px; margin-bottom: 2px; }
-#select .sub { margin-bottom: 8px; font-size: 14px; }
-#select .btn { height: 48px; }
-#select-detail { margin-bottom: 10px; }
+#select { justify-content: flex-start; padding-top: 6px; }
+#select h2 { font-size: 24px; margin-bottom: 0; }
+#select .sub { margin-bottom: 2px; font-size: 13px; }
+#select .btn { height: 40px; }
+#select-detail { margin-bottom: 6px; }
 .screen h2 { font-size: 42px; font-weight: 900; letter-spacing: .08em; margin-bottom: 10px; }
 .screen .sub { color: #a9bddb; max-width: 640px; margin-bottom: 18px; }
-.kicker { color: #4de8ff; letter-spacing: .3em; font-size: 13px; font-weight: 700; }
+.kicker { color: #ff5e8a; letter-spacing: .3em; font-size: 13px; font-weight: 700; }
 .menu-inner h1 { font-size: 76px; line-height: .95; font-weight: 900; letter-spacing: .02em; margin: 14px 0 10px; }
 .menu-inner h1 span { color: #4de8ff; text-shadow: 0 0 24px rgba(0,229,255,.6); }
 .tagline { color: #ffd27c; font-weight: 700; letter-spacing: .14em; font-size: 15px; margin-bottom: 28px; }
@@ -84,35 +132,56 @@ body { font-family: "Segoe UI", system-ui, sans-serif; color: #eaf2ff; }
 .settings-panel select { background: #0a142c; color: #eaf2ff; padding: 6px; border: 1px solid #00e5ff; border-radius: 6px; }
 
 /* Club selection */
-#club-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 1020px; margin-bottom: 12px; }
+#club-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; max-width: 1020px; margin-bottom: 6px; }
 .club-card {
-  width: 245px; padding: 10px 12px; border-radius: 12px; cursor: pointer; text-align: left;
+  width: 245px; padding: 6px 12px; border-radius: 12px; cursor: pointer; text-align: left;
   background: rgba(10, 20, 44, .92); border: 2px solid rgba(255,255,255,.14);
 }
 .club-card:hover { border-color: #4de8ff; }
 .club-card.picked-home { border-color: #00e5ff; box-shadow: 0 0 16px rgba(0,229,255,.5); }
 .club-card.picked-away { border-color: #ff8c1a; box-shadow: 0 0 16px rgba(255,140,26,.5); }
 .club-crest { font-size: 30px; }
-.club-name { font-size: 17px; font-weight: 900; text-transform: uppercase; margin: 6px 0 2px; }
+.club-crest-img { width: 40px; height: 47px; display: block; }
+.club-name { font-size: 16px; font-weight: 900; text-transform: uppercase; margin: 4px 0 2px; }
 .club-country { font-size: 12px; color: #9db4d8; }
-.club-style { font-size: 12px; color: #c8d6ee; margin: 4px 0 6px; min-height: 24px; }
-.attr { display: flex; align-items: center; gap: 6px; font-size: 10px; margin: 3px 0; }
+.club-style { font-size: 11px; color: #c8d6ee; margin: 2px 0 3px; min-height: 22px; }
+.attr { display: flex; align-items: center; gap: 6px; font-size: 10px; margin: 1px 0; }
 .attr span { width: 34px; color: #8fa6c8; }
 .attr .bar { flex: 1; height: 6px; background: rgba(255,255,255,.12); border-radius: 3px; overflow: hidden; }
 .attr .bar i { display: block; height: 100%; background: #00e5ff; }
 #select-detail { display: flex; gap: 18px; align-items: center; margin-bottom: 8px; }
-.sel-slot { background: rgba(8,14,34,.9); border: 1px solid rgba(0,229,255,.4); border-radius: 10px; padding: 10px 22px; min-width: 260px; }
+.sel-slot { background: rgba(8,14,34,.9); border: 1px solid rgba(0,229,255,.4); border-radius: 10px; padding: 8px 22px; min-width: 260px; }
 .sel-label { display: block; font-size: 11px; letter-spacing: .2em; color: #8fa6c8; }
 .sel-name { font-size: 19px; font-weight: 800; }
+.sel-lineup { font-size: 10px; line-height: 1.25; color: #c8d6ee; text-align: left; margin-top: 2px; }
 #sel-vs { font-size: 24px; font-weight: 900; color: #ff8c1a; }
 .select-actions { display: flex; gap: 14px; }
-#res-score { font-size: 64px; font-weight: 900; margin: 8px 0; }
+/* R5 C(c)(a): results content starts 40 px lower than the old centred
+   layout (padding-top 168 instead of centred ~128) so the FULL TIME title
+   clears the billboard's tagline strip ("...for cash rewards") in the
+   top-down shot. Content still ends well inside 720 px. */
+#results { justify-content: flex-start; padding-top: 168px; }
+/* R5 item 8: formation + strategy pickers on the select screen. */
+#tactics { display: flex; gap: 18px; margin-bottom: 6px; }
+.tac-group { background: rgba(8,14,34,.9); border: 1px solid rgba(0,229,255,.4); border-radius: 10px; padding: 6px 14px; }
+.tac-label { display: block; font-size: 11px; letter-spacing: .2em; color: #8fa6c8; margin-bottom: 4px; text-align: left; }
+.tac-row { display: flex; gap: 8px; }
+.tac-btn {
+  font-family: "Russo One", "Exo 2", sans-serif; font-size: 13px; letter-spacing: .03em;
+  color: #c8d6ee; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.18);
+  border-radius: 8px; padding: 7px 12px; cursor: pointer;
+}
+.tac-btn:hover { border-color: #4de8ff; }
+.tac-btn.sel { border-color: #00e5ff; color: #4de8ff; box-shadow: 0 0 10px rgba(0,229,255,.35); background: rgba(0,229,255,.12); }
+#res-title { color: #4de8ff; }
+#res-winner { font-size: 30px; font-weight: 900; letter-spacing: .1em; color: #ff8c1a; text-transform: uppercase; margin: 2px 0 4px; text-shadow: 0 0 16px rgba(255, 140, 26, .5); }
+#res-score { font-size: 64px; font-weight: 900; margin: 8px 0; color: #ffe45e; text-shadow: 0 0 20px rgba(255, 228, 94, .45); }
 #res-line { font-size: 20px; margin-bottom: 14px; }
 #res-stats { color: #a9bddb; line-height: 1.8; margin-bottom: 20px; }
 #toast {
-  position: absolute; top: 120px; left: 50%; transform: translateX(-50%);
+  position: absolute; top: 142px; left: 50%; transform: translateX(-50%);
   background: rgba(8,14,34,.92); border: 1px solid #ff8c1a; border-radius: 8px;
-  padding: 8px 18px; font-size: 15px; font-weight: 700; pointer-events: none;
+  padding: 8px 18px; font-size: 15px; font-weight: 700; color: #ffd27c; pointer-events: none;
 }
 @media (max-width: 1100px) {
   #club-grid { grid-template-columns: repeat(2, 1fr); }

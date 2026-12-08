@@ -1,5 +1,5 @@
 // DOM UI: screens, club selection cards, HUD updates, minimap, banners, toasts.
-import { CLUBS, lineupFor } from './clubs.js';
+import { CLUBS, lineupFor, FORMATIONS, STRATEGIES } from './clubs.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -12,11 +12,73 @@ function readableOnDark(primary, secondary) {
   return lum > 0.28 ? primary : secondary;
 }
 
+// G1: drawn club crest — shield canvas per club (shield + symbol + initials),
+// replacing the single emoji glyph on the select cards. No external assets.
+function crestDataURL(club) {
+  const c = document.createElement('canvas'); c.width = 96; c.height = 112;
+  const g = c.getContext('2d');
+  // shield outline
+  g.beginPath();
+  g.moveTo(8, 6); g.lineTo(88, 6); g.lineTo(88, 58);
+  g.quadraticCurveTo(88, 92, 48, 106); g.quadraticCurveTo(8, 92, 8, 58);
+  g.closePath();
+  g.fillStyle = club.primary; g.fill();
+  g.lineWidth = 5; g.strokeStyle = club.secondary; g.stroke();
+  g.save(); g.clip();
+  g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(0, 0, 96, 30);
+  // symbol per club (simple drawn shapes, all original)
+  g.fillStyle = club.secondary; g.strokeStyle = club.secondary; g.lineWidth = 4;
+  const cx = 48, cy = 46;
+  if (club.id === 'rio') { // lightning bolt
+    g.beginPath(); g.moveTo(56, 14); g.lineTo(34, 52); g.lineTo(46, 52); g.lineTo(40, 80); g.lineTo(64, 42); g.lineTo(51, 42); g.closePath(); g.fill();
+  } else if (club.id === 'eclipse') { // dark disc + crescent light
+    g.beginPath(); g.arc(cx, cy, 24, 0, Math.PI * 2); g.fillStyle = '#0d1b4c'; g.fill();
+    g.beginPath(); g.arc(cx + 9, cy - 7, 18, 0, Math.PI * 2); g.fillStyle = club.primary; g.fill();
+  } else if (club.id === 'ironhawks') { // hawk wings + head
+    g.beginPath(); g.moveTo(cx, 30); g.lineTo(16, 58); g.lineTo(40, 54); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(cx, 30); g.lineTo(80, 58); g.lineTo(56, 54); g.closePath(); g.fill();
+    g.beginPath(); g.arc(cx, 38, 9, 0, Math.PI * 2); g.fillStyle = club.accent; g.fill();
+  } else if (club.id === 'solstice') { // sun + rays
+    g.beginPath(); g.arc(cx, cy, 16, 0, Math.PI * 2); g.fill();
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      g.beginPath(); g.moveTo(cx + Math.cos(a) * 21, cy + Math.sin(a) * 21);
+      g.lineTo(cx + Math.cos(a) * 30, cy + Math.sin(a) * 30); g.stroke();
+    }
+  } else if (club.id === 'blitz') { // storm cloud + bolt
+    g.fillStyle = '#dfe6ee';
+    g.beginPath(); g.arc(36, 42, 12, 0, Math.PI * 2); g.arc(52, 36, 14, 0, Math.PI * 2); g.arc(64, 44, 10, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fbbf24';
+    g.beginPath(); g.moveTo(54, 50); g.lineTo(42, 72); g.lineTo(50, 72); g.lineTo(46, 86); g.lineTo(60, 62); g.lineTo(52, 62); g.closePath(); g.fill();
+  } else if (club.id === 'vipers') { // serpent S-curve
+    g.strokeStyle = club.secondary; g.lineWidth = 7; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(34, 20); g.bezierCurveTo(66, 30, 30, 48, 62, 62); g.bezierCurveTo(70, 66, 62, 74, 54, 74); g.stroke();
+    g.fillStyle = club.accent; g.beginPath(); g.arc(34, 20, 6, 0, Math.PI * 2); g.fill();
+  } else if (club.id === 'nova') { // four-point star
+    g.beginPath();
+    g.moveTo(cx, 14); g.quadraticCurveTo(cx + 5, cy - 5, 82, cy); g.quadraticCurveTo(cx + 5, cy + 5, cx, 78);
+    g.quadraticCurveTo(cx - 5, cy + 5, 14, cy); g.quadraticCurveTo(cx - 5, cy - 5, cx, 14);
+    g.closePath(); g.fill();
+  } else { // orbit: planet + ring
+    g.beginPath(); g.arc(cx, cy, 15, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = club.secondary; g.lineWidth = 4;
+    g.beginPath(); g.ellipse(cx, cy, 30, 9, -0.4, 0, Math.PI * 2); g.stroke();
+  }
+  // initials at the foot of the shield
+  g.fillStyle = '#ffffff'; g.font = '900 22px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 4; g.strokeText(club.short, cx, 92); g.fillText(club.short, cx, 92);
+  g.restore();
+  return c.toDataURL();
+}
+
 export class UI {
   constructor(callbacks) {
     this.cb = callbacks;
     this.homePick = null; this.awayPick = null;
+    // R5 item 8: your club's tactics — formation + strategy, picked here.
+    this.formation = 'balanced'; this.strategy = 'balanced';
     this.buildClubGrid();
+    this.buildTactics();
     $('btn-play').onclick = () => { this.cb.onSound('click'); this.show('select'); };
     $('btn-howto').onclick = () => { this.cb.onSound('click'); this.show('howto'); };
     $('btn-settings').onclick = () => { this.cb.onSound('click'); this.show('settings'); };
@@ -42,15 +104,36 @@ export class UI {
     $('hud').classList.toggle('hidden', !(name === null || name === 'pause'));
     if (name === 'select') this.refreshPicks();
   }
-  buildClubGrid() {
-    const grid = $('club-grid');
+  // R5 item 8: formation + strategy pickers on the select screen. Buttons
+  // carry title tooltips with the shape/desc; the picked one gets .sel.
+  buildTactics() {
+    const mkRow = (rowId, list, current, onPick) => {
+      const row = $(rowId);
+      list.forEach((item) => {
+        const b = document.createElement('button');
+        b.className = 'tac-btn' + (item.key === current ? ' sel' : '');
+        b.dataset.key = item.key;
+        b.textContent = item.shape ? `${item.name} ${item.shape}` : item.name;
+        b.title = item.desc;
+        b.onclick = () => {
+          this.cb.onSound('click');
+          onPick(item.key);
+          row.querySelectorAll('.tac-btn').forEach((x) => x.classList.toggle('sel', x.dataset.key === item.key));
+        };
+        row.appendChild(b);
+      });
+    };
+    mkRow('formation-row', FORMATIONS, this.formation, (k) => { this.formation = k; this.cb.onFormation(k); });
+    mkRow('strategy-row', STRATEGIES, this.strategy, (k) => { this.strategy = k; this.cb.onStrategy(k); });
+  }
+  buildClubGrid() {    const grid = $('club-grid');
     CLUBS.forEach((club, i) => {
       const card = document.createElement('div');
       card.className = 'club-card'; card.dataset.id = club.id;
       card.style.borderTop = `4px solid ${club.primary}`;
       const attrs = ['speed', 'technique', 'passing', 'defense', 'shooting']
         .map((a) => `<div class="attr"><span>${a.slice(0, 4).toUpperCase()}</span><div class="bar"><i style="width:${club.attrs[a]}%"></i></div>${club.attrs[a]}</div>`).join('');
-      card.innerHTML = `<div class="club-crest">${club.crest}</div><div class="club-name">${club.name}</div>
+      card.innerHTML = `<img class="club-crest-img" src="${crestDataURL(club)}" alt="${club.name} crest"><div class="club-name">${club.name}</div>
         <div class="club-country">${club.country} · ${club.short}</div>
         <div class="club-style">${club.style}</div>${attrs}`;
       card.onclick = () => { this.cb.onSound('click'); this.pick(i); };
@@ -73,15 +156,27 @@ export class UI {
     });
     $('sel-home-name').textContent = this.homePick === null ? '— pick a club' : CLUBS[this.homePick].name;
     $('sel-away-name').textContent = this.awayPick === null ? '— pick an opponent' : CLUBS[this.awayPick].name;
+    // G3: five-player lineup (number + name + role) under each picked club.
+    // R5 item 8: each player's own stats + condition (FIT at kick-off).
+    const lineupHTML = (i) => i === null ? '' : lineupFor(i)
+      .map((l) => `<div>#${l.number} ${l.name} — ${l.roleName} · SPD ${l.stats.speed} PAS ${l.stats.passing} SHO ${l.stats.shooting} · FIT ${l.condition}%</div>`).join('');
+    $('sel-home-lineup').innerHTML = lineupHTML(this.homePick);
+    $('sel-away-lineup').innerHTML = lineupHTML(this.awayPick);
     $('btn-start-match').disabled = !(this.homePick !== null && this.awayPick !== null);
   }
   setScoreboard(homeClub, awayClub, hs, as, clock) {
     $('sb-home-name').textContent = homeClub.name.toUpperCase();
     $('sb-away-name').textContent = awayClub.name.toUpperCase();
+    // R3 HUD: drawn crest next to each club name (crestDataURL from G1).
+    // Cached per club — setScoreboard runs every frame, data URLs do not.
+    if (this._sbHomeClub !== homeClub) { this._sbHomeClub = homeClub; $('sb-home-crest').src = crestDataURL(homeClub); }
+    if (this._sbAwayClub !== awayClub) { this._sbAwayClub = awayClub; $('sb-away-crest').src = crestDataURL(awayClub); }
     $('sb-home-name').style.color = readableOnDark(homeClub.primary, homeClub.secondary);
     $('sb-away-name').style.color = readableOnDark(awayClub.primary, awayClub.secondary);
     $('sb-home-score').textContent = hs;
     $('sb-away-score').textContent = as;
+    // R4: clock is #sb-clock inside the SEPARATE #sb-clock-panel (index.html),
+    // not inside #scoreboard — same id, new home.
     $('sb-clock').textContent = clock;
   }
   setBanner(text, cls = '') {
@@ -100,6 +195,13 @@ export class UI {
     $('pp-name').textContent = p.name;
     $('pp-role').textContent = `${p.roleName} · ${club.name}`;
     $('pp-stamina').style.width = `${Math.max(0, Math.round(p.stamina))}%`;
+    // R5 item 8: live condition bar + label (Fresh / Tired / Exhausted).
+    const cond = Math.max(0, Math.round(p.condition));
+    $('pp-condition').style.width = `${cond}%`;
+    $('pp-condition').style.background = cond >= 50
+      ? 'linear-gradient(90deg, #ffd600, #7cfc00)'
+      : cond >= 25 ? 'linear-gradient(90deg, #ff8c1a, #ffd600)' : 'linear-gradient(90deg, #ff3b30, #ff8c1a)';
+    $('pp-cond').textContent = `Condition ${cond}% · ${cond >= 50 ? 'Fresh' : cond >= 25 ? 'Tired' : 'Exhausted'} · SPD ${p.stats.speed} SHO ${p.stats.shooting}`;
     const ab = $('pp-ability');
     if (p.abilityCd > 0) { ab.textContent = `SPACE — ${p.abilityName} · cooldown ${p.abilityCd.toFixed(0)}s`; $('ab-special').classList.add('cool'); $('ab-special').classList.remove('ready'); }
     else if (p.abilityT > 0) { ab.textContent = `SPACE — ${p.abilityName} · ACTIVE`; $('ab-special').classList.remove('cool'); $('ab-special').classList.add('ready'); }
@@ -114,6 +216,9 @@ export class UI {
     g.beginPath(); g.arc(cv.width / 2, cv.height / 2, 12, 0, Math.PI * 2); g.stroke();
     const X = (x) => 6 + ((x + 20) / 40) * (cv.width - 12);
     const Z = (z) => 6 + ((z + 10) / 20) * (cv.height - 12);
+    // G13: goal markers — small boxes at each end (home cyan left, away orange right)
+    g.fillStyle = '#00e5ff'; g.fillRect(2, Z(-3.2), 6, Z(3.2) - Z(-3.2));
+    g.fillStyle = '#ff8c1a'; g.fillRect(cv.width - 8, Z(-3.2), 6, Z(3.2) - Z(-3.2));
     for (const p of players) {
       g.fillStyle = p.team === 'home' ? '#00e5ff' : '#ff8c1a';
       g.beginPath(); g.arc(X(p.pos.x), Z(p.pos.z), p.controlled ? 5 : 3.5, 0, Math.PI * 2); g.fill();
@@ -121,7 +226,9 @@ export class UI {
     g.fillStyle = '#ffffff'; g.beginPath(); g.arc(X(ball.pos.x), Z(ball.pos.z), 3, 0, Math.PI * 2); g.fill();
   }
   showResults(match) {
-    $('res-title').textContent = `FULL TIME — ${match.resultText()}`;
+    // R4: two lines — "FULL TIME" on its own line, winner below it.
+    $('res-title').textContent = 'FULL TIME';
+    $('res-winner').textContent = match.resultText();
     $('res-score').textContent = `${match.scoreHome} — ${match.scoreAway}`;
     $('res-line').textContent = `${match.homeClub.name} ${match.scoreHome} — ${match.scoreAway} ${match.awayClub.name}`;
     $('res-stats').innerHTML = `Shots: ${match.homeClub.short} ${match.shotsHome} · ${match.awayClub.short} ${match.shotsAway}<br>` +

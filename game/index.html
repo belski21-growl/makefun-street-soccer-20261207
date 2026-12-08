@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Neon Rooftop Legends — Street Soccer 5 vs 5</title>
+<!-- R5 C(c)(b): inline SVG favicon (data URI) — zero requests, no more 404. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23050816'/%3E%3Cpath d='M18 4 L8 18 h6 L13 28 L24 13 h-6 z' fill='%2300e5ff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./styles/main.css">
 <script type="importmap">
 {"imports": {"three": "./vendor/three.module.min.js"}}
@@ -16,12 +18,18 @@
   <!-- In-match HUD -->
   <div id="hud" class="hidden">
     <div id="scoreboard">
-      <span id="sb-home-name" class="sb-team sb-home">RIO VOLTAGE</span>
-      <span id="sb-home-score" class="sb-score">0</span>
-      <span id="sb-clock" class="sb-clock">03:00</span>
-      <span id="sb-away-score" class="sb-score">0</span>
-      <span id="sb-away-name" class="sb-team sb-away">PARIS NOVA</span>
+      <div class="sb-row">
+        <span class="sb-team sb-home"><img id="sb-home-crest" class="sb-crest" alt=""><span id="sb-home-name">RIO VOLTAGE</span></span>
+        <span id="sb-home-score" class="sb-score">0</span>
+        <span class="sb-sep">–</span>
+        <span id="sb-away-score" class="sb-score">0</span>
+        <span class="sb-team sb-away"><span id="sb-away-name">PARIS NOVA</span><img id="sb-away-crest" class="sb-crest" alt=""></span>
+      </div>
     </div>
+    <!-- R4: clock lives in its OWN panel, fully separate from the scoreboard
+         (own background + border, below the score panel) — score and time
+         never share a panel again. -->
+    <div id="sb-clock-panel"><span id="sb-clock">03:00</span></div>
     <div id="banner" class="hidden"></div>
     <div id="player-panel">
       <div id="pp-number">9</div>
@@ -29,6 +37,8 @@
         <div id="pp-name">STRIKER</div>
         <div id="pp-role">Striker · Rio Voltage</div>
         <div class="pp-bar"><div id="pp-stamina"></div></div>
+        <div class="pp-bar pp-cond-bar"><div id="pp-condition"></div></div>
+        <div id="pp-cond" class="pp-cond">Condition 100% · Fresh</div>
         <div id="pp-ability" class="pp-ability">SPACE — Power Shot · ready</div>
       </div>
     </div>
@@ -38,8 +48,9 @@
       <div class="ab" id="ab-tackle"><span class="ab-key">L</span><span class="ab-label">Tackle</span></div>
       <div class="ab" id="ab-special"><span class="ab-key">SPC</span><span class="ab-label">Ability</span></div>
     </div>
-    <canvas id="minimap" width="190" height="105"></canvas>
-    <div id="hint">WASD move · SHIFT sprint · J pass · K shoot · L tackle · Q switch · SPACE ability · ESC pause</div>
+    <canvas id="minimap" width="220" height="122"></canvas>
+    <button id="cam-btn" title="Change camera angle (C)">Camera: Broadcast (C)</button>
+    <div id="hint">WASD move · SHIFT sprint · J pass · K shoot · L tackle · Q switch · SPACE ability · C cam · ESC pause</div>
   </div>
 
   <!-- Main menu -->
@@ -64,9 +75,14 @@
     <p class="sub">Pick your club, then pick your opponent. Club traits are small — at most 8% — so skill decides the match.</p>
     <div id="club-grid"></div>
     <div id="select-detail">
-      <div id="sel-home" class="sel-slot"><span class="sel-label">YOUR CLUB</span><span id="sel-home-name" class="sel-name">—</span></div>
+      <div id="sel-home" class="sel-slot"><span class="sel-label">YOUR CLUB</span><span id="sel-home-name" class="sel-name">—</span><div id="sel-home-lineup" class="sel-lineup"></div></div>
       <div id="sel-vs">VS</div>
-      <div id="sel-away" class="sel-slot"><span class="sel-label">OPPONENT</span><span id="sel-away-name" class="sel-name">—</span></div>
+      <div id="sel-away" class="sel-slot"><span class="sel-label">OPPONENT</span><span id="sel-away-name" class="sel-name">—</span><div id="sel-away-lineup" class="sel-lineup"></div></div>
+    </div>
+    <!-- R5 item 8: formation + strategy for YOUR club, picked before the match. -->
+    <div id="tactics">
+      <div class="tac-group"><span class="tac-label">FORMATION</span><div id="formation-row" class="tac-row"></div></div>
+      <div class="tac-group"><span class="tac-label">STRATEGY</span><div id="strategy-row" class="tac-row"></div></div>
     </div>
     <div class="select-actions">
       <button id="btn-start-match" class="btn primary" disabled>START MATCH</button>
@@ -123,6 +139,7 @@
   <!-- Full-time results -->
   <div id="results" class="screen hidden">
     <h2 id="res-title">FULL TIME</h2>
+    <div id="res-winner"></div>
     <div id="res-score">0 — 0</div>
     <div id="res-line">Rio Voltage 0 — 0 Paris Nova</div>
     <div id="res-stats"></div>

@@ -27,6 +27,12 @@ export function makeBall() {
   return mesh;
 }
 
+// Vertical physics (G9): shots rise — vy on kick, gravity ~13, ground bounce
+// damp 0.4. Passes stay flat (vy defaults 0, trap logic untouched).
+// Goal check (pos.y < GOAL_H) and GK save (2D) are unchanged.
+export const BALL_GRAVITY = 13;
+export const BALL_REST_Y = 0.34;
+
 export class Ball {
   constructor(mesh) {
     this.mesh = mesh;
@@ -37,9 +43,10 @@ export class Ball {
     this.spin = 0;
   }
   reset() { this.pos.set(0, 0.34, 0); this.vel.set(0, 0, 0); this.owner = null; this.lastTouch = null; }
-  kick(dir, power, ownerTeam) {
+  kick(dir, power, ownerTeam, vy = 0) {
     this.owner = null;
     this.vel.set(dir.x, 0, dir.z).normalize().multiplyScalar(power);
+    this.vel.y = vy;
     this.lastTouch = ownerTeam;
   }  // Returns 'home-goal' | 'away-goal' | 'touch' | 'goalline' | null
   step(dt) {
@@ -52,8 +59,15 @@ export class Ball {
       this.mesh.rotation.x += o.speed * dt * 2;
     } else {
       this.pos.addScaledVector(this.vel, dt);
-      const f = Math.pow(0.55, dt); // rolling resistance
-      this.vel.multiplyScalar(f);
+      // gravity + ground bounce (vertical only; horizontal keeps rolling friction)
+      this.vel.y -= BALL_GRAVITY * dt;
+      this.pos.y += this.vel.y * dt;
+      if (this.pos.y < BALL_REST_Y) {
+        this.pos.y = BALL_REST_Y;
+        this.vel.y = Math.abs(this.vel.y) > 0.8 ? -this.vel.y * 0.4 : 0;
+      }
+      const f = Math.pow(0.55, dt); // rolling resistance (horizontal only)
+      this.vel.x *= f; this.vel.z *= f;
       if (this.vel.lengthSq() < 0.01) this.vel.set(0, 0, 0);
       this.mesh.rotation.x += this.vel.z * dt / 0.34;
       this.mesh.rotation.z -= this.vel.x * dt / 0.34;
